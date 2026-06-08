@@ -70,6 +70,61 @@ PanelWindow {
                     spacing: 0
 
                     Text {
+                        id: wifiIcon
+                        color: "#e0af68"
+                        font.family: "AtkynsonMono Nerd Font"
+                        font.pixelSize: 18
+                        font.bold: true
+                        text: "󰤨"
+
+                        function updateWifi(output) {
+                            const lines = output.trim().split(/\n/);
+                            let signal = -1;
+
+                            for (const line of lines) {
+                                const parts = line.split(":");
+                                if (parts[0] === "yes") {
+                                    signal = parseInt(parts[1], 10);
+                                    break;
+                                }
+                            }
+
+                            if (Number.isNaN(signal) || signal < 0) {
+                                wifiIcon.text = "󰤯";
+                            } else if (signal < 30) {
+                                wifiIcon.text = "󰤟";
+                            } else if (signal < 55) {
+                                wifiIcon.text = "󰤢";
+                            } else if (signal < 80) {
+                                wifiIcon.text = "󰤥";
+                            } else {
+                                wifiIcon.text = "󰤨";
+                            }
+                        }
+
+                        Process {
+                            id: wifiUpdater
+                            command: ["nmcli", "-t", "-f", "ACTIVE,SIGNAL", "dev", "wifi"]
+                            running: true
+
+                            stdout: StdioCollector {
+                                onStreamFinished: wifiIcon.updateWifi(this.text)
+                            }
+                        }
+
+                        Timer {
+                            interval: 5000
+                            running: true
+                            repeat: true
+                            onTriggered: wifiUpdater.running = true
+                        }
+                    }
+                }
+
+                RowLayout {
+                    spacing: 0
+
+                    Text {
                         id: batteryIcon
                         color: "#9ece6a"
                         font.family: "AtkynsonMono Nerd Font"
