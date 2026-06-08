@@ -53,151 +53,144 @@ PanelWindow {
         // Spacer to push them apart
         Item { Layout.fillWidth: true }
 
-        // ================= RIGHT CAPSULE: BATTERY =================
+        // ================= RIGHT CAPSULE: BATTERY + VOLUME =================
         Rectangle {
             Layout.alignment: Qt.AlignRight
             Layout.fillHeight: true
-            implicitWidth: batteryStatusRow.implicitWidth + 30
+            implicitWidth: systemStatusRow.implicitWidth + 30
             color: "#1a1b26"
             radius: 12
 
             RowLayout {
-                id: batteryStatusRow
+                id: systemStatusRow
                 anchors.centerIn: parent
-                spacing: 5
+                spacing: 12
 
-                Text {
-                    id: batteryIcon
-                    color: "#9ece6a"
-                    font.family: "AtkynsonMono Nerd Font"
-                    font.pixelSize: 18
-                    font.bold: true
-                    text: "󰁹"
+                RowLayout {
+                    spacing: 5
+
+                    Text {
+                        id: batteryIcon
+                        color: "#9ece6a"
+                        font.family: "AtkynsonMono Nerd Font"
+                        font.pixelSize: 18
+                        font.bold: true
+                        text: "󰁹"
+                    }
+
+                    Text {
+                        id: batteryText
+                        color: "#c0caf5"
+                        font.pixelSize: 14
+                        font.bold: true
+                        text: "--%"
+
+                        function updateBattery(output) {
+                            const lines = output.trim().split(/\n/);
+                            const percent = parseInt(lines[0], 10);
+                            const status = lines[1] || "";
+
+                            if (Number.isNaN(percent)) {
+                                batteryIcon.text = "󰂑";
+                                batteryText.text = "--%";
+                                return;
+                            }
+
+                            batteryText.text = percent + "%";
+
+                            if (status === "Charging") {
+                                batteryIcon.text = "󰂄";
+                            } else if (percent <= 10) {
+                                batteryIcon.text = "󰁺";
+                            } else if (percent <= 25) {
+                                batteryIcon.text = "󰁻";
+                            } else if (percent <= 50) {
+                                batteryIcon.text = "󰁽";
+                            } else if (percent <= 75) {
+                                batteryIcon.text = "󰁿";
+                            } else {
+                                batteryIcon.text = "󰁹";
+                            }
+                        }
+
+                        Process {
+                            id: batteryUpdater
+                            command: ["sh", "-c", "cat /sys/class/power_supply/BAT0/capacity; cat /sys/class/power_supply/BAT0/status"]
+                            running: true
+
+                            stdout: StdioCollector {
+                                onStreamFinished: batteryText.updateBattery(this.text)
+                            }
+                        }
+
+                        Timer {
+                            interval: 500
+                            running: true
+                            repeat: true
+                            onTriggered: batteryUpdater.running = true
+                        }
+                    }
                 }
 
-                Text {
-                    id: batteryText
-                    color: "#c0caf5"
-                    font.pixelSize: 14
-                    font.bold: true
-                    text: "--%"
+                RowLayout {
+                    spacing: 5
 
-                    function updateBattery(output) {
-                        const lines = output.trim().split(/\n/);
-                        const percent = parseInt(lines[0], 10);
-                        const status = lines[1] || "";
-
-                        if (Number.isNaN(percent)) {
-                            batteryIcon.text = "󰂑";
-                            batteryText.text = "--%";
-                            return;
-                        }
-
-                        batteryText.text = percent + "%";
-
-                        if (status === "Charging") {
-                            batteryIcon.text = "󰂄";
-                        } else if (percent <= 10) {
-                            batteryIcon.text = "󰁺";
-                        } else if (percent <= 25) {
-                            batteryIcon.text = "󰁻";
-                        } else if (percent <= 50) {
-                            batteryIcon.text = "󰁽";
-                        } else if (percent <= 75) {
-                            batteryIcon.text = "󰁿";
-                        } else {
-                            batteryIcon.text = "󰁹";
-                        }
+                    Text {
+                        id: volumeIcon
+                        color: "#7aa2f7"
+                        font.family: "AtkynsonMono Nerd Font"
+                        font.pixelSize: 22
+                        font.bold: true
+                        text: "󰕾"
                     }
 
-                    Process {
-                        id: batteryUpdater
-                        command: ["sh", "-c", "cat /sys/class/power_supply/BAT0/capacity; cat /sys/class/power_supply/BAT0/status"]
-                        running: true
+                    Text {
+                        id: volumeText
+                        color: "#c0caf5"
+                        font.pixelSize: 14
+                        font.bold: true
+                        text: "--%"
 
-                        stdout: StdioCollector {
-                            onStreamFinished: batteryText.updateBattery(this.text)
-                        }
-                    }
+                        function updateVolume(output) {
+                            const muted = output.includes("[MUTED]");
+                            const match = output.match(/Volume:\s+([0-9.]+)/);
 
-                    Timer {
-                        interval: 500
-                        running: true
-                        repeat: true
-                        onTriggered: batteryUpdater.running = true
-                    }
-                }
-            }
-        }
+                            if (!match) {
+                                volumeIcon.text = "󰖁";
+                                volumeText.text = "--%";
+                                return;
+                            }
 
-        // ================= RIGHT CAPSULE: VOLUME =================
-        Rectangle {
-            Layout.alignment: Qt.AlignRight
-            Layout.fillHeight: true
-            implicitWidth: volumeStatusRow.implicitWidth + 30
-            color: "#1a1b26"
-            radius: 12
+                            const percent = Math.round(parseFloat(match[1]) * 100);
+                            volumeText.text = percent + "%";
 
-            RowLayout {
-                id: volumeStatusRow
-                anchors.centerIn: parent
-                spacing: 5
-
-                Text {
-                    id: volumeIcon
-                    color: "#7aa2f7"
-                    font.family: "AtkynsonMono Nerd Font"
-                    font.pixelSize: 22
-                    font.bold: true
-                    text: "󰕾"
-                }
-
-                Text {
-                    id: volumeText
-                    color: "#c0caf5"
-                    font.pixelSize: 14
-                    font.bold: true
-                    text: "--%"
-
-                    function updateVolume(output) {
-                        const muted = output.includes("[MUTED]");
-                        const match = output.match(/Volume:\s+([0-9.]+)/);
-
-                        if (!match) {
-                            volumeIcon.text = "󰖁";
-                            volumeText.text = "--%";
-                            return;
+                            if (muted || percent === 0) {
+                                volumeIcon.text = "󰝟";
+                            } else if (percent < 35) {
+                                volumeIcon.text = "󰕿";
+                            } else if (percent < 70) {
+                                volumeIcon.text = "󰖀";
+                            } else {
+                                volumeIcon.text = "󰕾";
+                            }
                         }
 
-                        const percent = Math.round(parseFloat(match[1]) * 100);
-                        volumeText.text = percent + "%";
+                        Process {
+                            id: volumeUpdater
+                            command: ["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"]
+                            running: true
 
-                        if (muted || percent === 0) {
-                            volumeIcon.text = "󰝟";
-                        } else if (percent < 35) {
-                            volumeIcon.text = "󰕿";
-                        } else if (percent < 70) {
-                            volumeIcon.text = "󰖀";
-                        } else {
-                            volumeIcon.text = "󰕾";
+                            stdout: StdioCollector {
+                                onStreamFinished: volumeText.updateVolume(this.text.trim())
+                            }
                         }
-                    }
 
-                    Process {
-                        id: volumeUpdater
-                        command: ["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"]
-                        running: true
-
-                        stdout: StdioCollector {
-                            onStreamFinished: volumeText.updateVolume(this.text.trim())
+                        Timer {
+                            interval: 500
+                            running: true
+                            repeat: true
+                            onTriggered: volumeUpdater.running = true
                         }
-                    }
-
-                    Timer {
-                        interval: 500
-                        running: true
-                        repeat: true
-                        onTriggered: volumeUpdater.running = true
                     }
                 }
             }
