@@ -53,38 +53,105 @@ PanelWindow {
         // Spacer to push them apart
         Item { Layout.fillWidth: true }
 
-        // ================= RIGHT CAPSULE: CLOCK =================
+        // ================= RIGHT CAPSULE: VOLUME + CLOCK =================
         Rectangle {
             Layout.alignment: Qt.AlignRight
             Layout.fillHeight: true
-            implicitWidth: clockText.implicitWidth + 30
+            implicitWidth: rightStatusRow.implicitWidth + 30
             color: "#1a1b26"
             radius: 12
 
-            Text {
-                id: clockText
+            RowLayout {
+                id: rightStatusRow
                 anchors.centerIn: parent
-                color: "#c0caf5"
-                font.pixelSize: 14
-                font.bold: true
+                spacing: 12
 
-                // Runs the 'date' command with format arguments (Hour:Minute AM/PM)
-                Process {
-                    id: dateUpdater
-                    command: ["date", "+%I:%M %p"]
-                    running: true
+                RowLayout {
+                    spacing: 5
 
-                    stdout: StdioCollector {
-                        onStreamFinished: clockText.text = this.text.trim()
+                    Text {
+                        id: volumeIcon
+                        color: "#7aa2f7"
+                        font.family: "AtkynsonMono Nerd Font"
+                        font.pixelSize: 15
+                        font.bold: true
+                        text: "󰕾"
+                    }
+
+                    Text {
+                        id: volumeText
+                        color: "#c0caf5"
+                        font.pixelSize: 14
+                        font.bold: true
+                        text: "--%"
+
+                        function updateVolume(output) {
+                            const muted = output.includes("[MUTED]");
+                            const match = output.match(/Volume:\s+([0-9.]+)/);
+
+                            if (!match) {
+                                volumeIcon.text = "󰖁";
+                                volumeText.text = "--%";
+                                return;
+                            }
+
+                            const percent = Math.round(parseFloat(match[1]) * 100);
+                            volumeText.text = percent + "%";
+
+                            if (muted || percent === 0) {
+                                volumeIcon.text = "󰝟";
+                            } else if (percent < 35) {
+                                volumeIcon.text = "󰕿";
+                            } else if (percent < 70) {
+                                volumeIcon.text = "󰖀";
+                            } else {
+                                volumeIcon.text = "󰕾";
+                            }
+                        }
+
+                        Process {
+                            id: volumeUpdater
+                            command: ["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"]
+                            running: true
+
+                            stdout: StdioCollector {
+                                onStreamFinished: volumeText.updateVolume(this.text.trim())
+                            }
+                        }
+
+                        Timer {
+                            interval: 500
+                            running: true
+                            repeat: true
+                            onTriggered: volumeUpdater.running = true
+                        }
                     }
                 }
 
-                // Triggers the process to run again every 30 seconds
-                Timer {
-                    interval: 30000
-                    running: true
-                    repeat: true
-                    onTriggered: dateUpdater.running = true
+                Text {
+                    id: clockText
+                    color: "#c0caf5"
+                    font.pixelSize: 14
+                    font.bold: true
+
+                    // Runs the 'date' command with format arguments (Hour:Minute AM/PM)
+                    Process {
+                        id: dateUpdater
+                        command: ["date", "+%I:%M %p"]
+                        running: true
+
+                        stdout: StdioCollector {
+                            onStreamFinished: clockText.text = this.text.trim()
+                        }
+                    }
+
+                    // Triggers the process to run again every 30 seconds
+                    Timer {
+                        interval: 30000
+                        running: true
+                        repeat: true
+                        onTriggered: dateUpdater.running = true
+                    }
                 }
             }
         }
