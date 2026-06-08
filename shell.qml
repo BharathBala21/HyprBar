@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
 import Quickshell.Hyprland
+// import Colors
 
 PanelWindow {
     // 1. Invisible bar that forces windows down
@@ -26,7 +27,8 @@ PanelWindow {
             Layout.fillHeight: true
             implicitWidth: workspaceRow.implicitWidth + 30
             color: "#1a1b26"
-            radius: 12
+            // color: Colors.md3.background
+                radius: 12
 
             RowLayout {
                 id: workspaceRow
