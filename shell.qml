@@ -67,7 +67,7 @@ PanelWindow {
                 spacing: 12
 
                 RowLayout {
-                    spacing: 5
+                    spacing: 0
 
                     Text {
                         id: batteryIcon
@@ -83,7 +83,7 @@ PanelWindow {
                         color: "#c0caf5"
                         font.pixelSize: 14
                         font.bold: true
-                        text: "--%"
+                        // text: "--%"
 
                         function updateBattery(output) {
                             const lines = output.trim().split(/\n/);
@@ -92,11 +92,11 @@ PanelWindow {
 
                             if (Number.isNaN(percent)) {
                                 batteryIcon.text = "󰂑";
-                                batteryText.text = "--%";
+                                // batteryText.text = "--%";
                                 return;
                             }
 
-                            batteryText.text = percent + "%";
+                            // batteryText.text = percent + "%";
 
                             if (status === "Charging") {
                                 batteryIcon.text = "󰂄";
@@ -133,7 +133,7 @@ PanelWindow {
                 }
 
                 RowLayout {
-                    spacing: 5
+                    spacing: 1
 
                     Text {
                         id: volumeIcon
@@ -149,7 +149,7 @@ PanelWindow {
                         color: "#c0caf5"
                         font.pixelSize: 14
                         font.bold: true
-                        text: "--%"
+                        // text: "--%"
 
                         function updateVolume(output) {
                             const muted = output.includes("[MUTED]");
@@ -157,12 +157,12 @@ PanelWindow {
 
                             if (!match) {
                                 volumeIcon.text = "󰖁";
-                                volumeText.text = "--%";
+                                // volumeText.text = "--%";
                                 return;
                             }
 
                             const percent = Math.round(parseFloat(match[1]) * 100);
-                            volumeText.text = percent + "%";
+                            // volumeText.text = percent + "%";
 
                             if (muted || percent === 0) {
                                 volumeIcon.text = "󰝟";
