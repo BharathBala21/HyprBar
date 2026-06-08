@@ -53,6 +53,83 @@ PanelWindow {
         // Spacer to push them apart
         Item { Layout.fillWidth: true }
 
+        // ================= RIGHT CAPSULE: BATTERY =================
+        Rectangle {
+            Layout.alignment: Qt.AlignRight
+            Layout.fillHeight: true
+            implicitWidth: batteryStatusRow.implicitWidth + 30
+            color: "#1a1b26"
+            radius: 12
+
+            RowLayout {
+                id: batteryStatusRow
+                anchors.centerIn: parent
+                spacing: 5
+
+                Text {
+                    id: batteryIcon
+                    color: "#9ece6a"
+                    font.family: "AtkynsonMono Nerd Font"
+                    font.pixelSize: 18
+                    font.bold: true
+                    text: "󰁹"
+                }
+
+                Text {
+                    id: batteryText
+                    color: "#c0caf5"
+                    font.pixelSize: 14
+                    font.bold: true
+                    text: "--%"
+
+                    function updateBattery(output) {
+                        const lines = output.trim().split(/\n/);
+                        const percent = parseInt(lines[0], 10);
+                        const status = lines[1] || "";
+
+                        if (Number.isNaN(percent)) {
+                            batteryIcon.text = "󰂑";
+                            batteryText.text = "--%";
+                            return;
+                        }
+
+                        batteryText.text = percent + "%";
+
+                        if (status === "Charging") {
+                            batteryIcon.text = "󰂄";
+                        } else if (percent <= 10) {
+                            batteryIcon.text = "󰁺";
+                        } else if (percent <= 25) {
+                            batteryIcon.text = "󰁻";
+                        } else if (percent <= 50) {
+                            batteryIcon.text = "󰁽";
+                        } else if (percent <= 75) {
+                            batteryIcon.text = "󰁿";
+                        } else {
+                            batteryIcon.text = "󰁹";
+                        }
+                    }
+
+                    Process {
+                        id: batteryUpdater
+                        command: ["sh", "-c", "cat /sys/class/power_supply/BAT0/capacity; cat /sys/class/power_supply/BAT0/status"]
+                        running: true
+
+                        stdout: StdioCollector {
+                            onStreamFinished: batteryText.updateBattery(this.text)
+                        }
+                    }
+
+                    Timer {
+                        interval: 500
+                        running: true
+                        repeat: true
+                        onTriggered: batteryUpdater.running = true
+                    }
+                }
+            }
+        }
+
         // ================= RIGHT CAPSULE: VOLUME =================
         Rectangle {
             Layout.alignment: Qt.AlignRight
